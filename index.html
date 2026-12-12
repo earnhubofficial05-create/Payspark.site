@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PaySpark - Play & Earn</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%230a8f3c'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='%23fff' font-family='Arial' font-weight='bold'%3EP%3C/text%3E%3C/svg%3E" />
+<style>
+:root {
+  --green: #0a8f3c;
+  --green-dark: #066b2c;
+  --green-light: #e8f7ee;
+  --white: #ffffff;
+  --gray: #6b7280;
+  --border: #d1d5db;
+  --red: #dc2626;
+  --radius: 12px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--green-light); color: #1f2937; min-height: 100vh;
+}
+.hidden { display: none !important; }
+
+/* AUTH */
+.auth-screen {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; padding: 20px;
+  background: linear-gradient(135deg, var(--green) 0%, var(--green-dark) 100%);
+}
+.auth-card {
+  background: var(--white); border-radius: 20px; padding: 32px 24px;
+  width: 100%; max-width: 420px; box-shadow: var(--shadow); text-align: center;
+}
+.logo { width: 64px; height: 64px; margin-bottom: 12px; }
+.logo-small { width: 28px; height: 28px; }
+.auth-card h1 { color: var(--green); font-size: 28px; margin-bottom: 4px; }
+.tagline { color: var(--gray); font-size: 14px; margin-bottom: 24px; }
+.tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+.tab {
+  flex: 1; padding: 10px; border: 1px solid var(--border); background: var(--white);
+  border-radius: var(--radius); cursor: pointer; font-weight: 600; color: var(--gray);
+}
+.tab.active { background: var(--green); color: var(--white); border-color: var(--green); }
+.auth-form { display: none; flex-direction: column; gap: 12px; }
+.auth-form.active { display: flex; }
+input {
+  width: 100%; padding: 12px 14px; border: 1px solid var(--border);
+  border-radius: var(--radius); font-size: 15px; background: var(--white);
+}
+input:focus { outline: none; border-color: var(--green); }
+.btn-green {
+  background: var(--green); color: var(--white); border: none;
+  padding: 12px 18px; border-radius: var(--radius); font-size: 15px;
+  font-weight: 700; cursor: pointer; transition: background 0.2s;
+}
+.btn-green:hover { background: var(--green-dark); }
+.btn-green:disabled { background: #9ca3af; cursor: not-allowed; }
+.btn-green.large { padding: 16px; font-size: 17px; width: 100%; }
+.error { color: var(--red); font-size: 13px; min-height: 16px; }
+.success { color: var(--green); font-size: 13px; }
+.red-warning { color: var(--red); font-weight: 800; font-size: 16px; text-align: center; margin: 12px 0; }
+
+/* APP LAYOUT */
+.app-screen { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 240px; background: var(--green); color: var(--white);
+  padding: 20px 0; position: fixed; height: 100vh; overflow-y: auto;
+  transition: transform 0.3s; z-index: 100;
+}
+.sidebar-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 20px 20px; font-size: 20px; font-weight: 800;
+}
+.sidebar nav { display: flex; flex-direction: column; }
+.nav-link {
+  color: var(--white); text-decoration: none; padding: 14px 20px;
+  font-size: 15px; transition: background 0.2s;
+}
+.nav-link:hover, .nav-link.active { background: rgba(255,255,255,0.15); }
+.main-content { flex: 1; margin-left: 240px; padding: 20px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.coin-badge {
+  background: var(--white); padding: 10px 18px; border-radius: 999px;
+  font-weight: 800; color: var(--green); box-shadow: var(--shadow);
+}
+.hamburger {
+  display: none; background: var(--green); color: var(--white);
+  border: none; font-size: 22px; padding: 8px 14px; border-radius: var(--radius);
+  cursor: pointer;
+}
+
+/* PAGES */
+.page { display: none; }
+.page.active { display: block; animation: fadeIn 0.3s; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+h2 { color: var(--green); margin-bottom: 16px; }
+
+.stats-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px; margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--white); border-radius: var(--radius); padding: 20px;
+  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px;
+}
+.stat-label { color: var(--gray); font-size: 14px; }
+.stat-value { font-size: 28px; font-weight: 800; color: var(--green); }
+
+.info-card {
+  background: var(--white); border-radius: var(--radius); padding: 20px;
+  box-shadow: var(--shadow); margin-bottom: 16px; display: flex;
+  flex-direction: column; gap: 10px;
+}
+.info-card.highlight { border-left: 5px solid var(--green); }
+.info-card h3 { color: var(--green); margin-bottom: 6px; }
+
+.earnings-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.earnings-list li {
+  padding: 10px; background: var(--green-light); border-radius: 8px;
+  font-size: 14px; display: flex; justify-content: space-between;
+}
+
+/* GAME */
+.game-area { background: var(--white); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+.target-zone { text-align: center; margin-bottom: 24px; }
+.target-color {
+  width: 110px; height: 110px; border-radius: 50%; margin: 12px auto;
+  border: 5px dashed var(--green); background: #eee;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.target-color.dragover { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(10,143,60,0.2); }
+.color-options { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; margin-bottom: 20px; }
+.color-circle {
+  width: 80px; height: 80px; border-radius: 50%; cursor: grab;
+  border: 3px solid var(--white); box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  transition: transform 0.2s;
+}
+.color-circle:hover { transform: scale(1.1); }
+.game-message { text-align: center; font-weight: 700; min-height: 24px; margin-bottom: 12px; }
+.game-message.success { color: var(--green); }
+.game-message.error { color: var(--red); }
+
+/* WITHDRAW */
+.banner-green {
+  background: var(--green); color: var(--white); text-align: center;
+  padding: 24px; border-radius: var(--radius); margin-bottom: 16px;
+}
+.big-fee { font-size: 18px; font-weight: 800; color: var(--green); }
+.upload-area {
+  display: block; border: 2px dashed var(--green); border-radius: var(--radius);
+  padding: 24px; text-align: center; cursor: pointer; color: var(--green);
+  font-weight: 600;
+}
+.proof-preview { max-width: 200px; border-radius: var(--radius); margin-top: 10px; }
+.thank-you { color: var(--green); font-weight: 800; text-align: center; font-size: 18px; }
+
+/* ADMIN TABLE */
+.user-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.user-table th, .user-table td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border); }
+.user-table th { color: var(--green); }
+
+/* MOBILE */
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main-content { margin-left: 0; }
+  .hamburger { display: block; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= USER AUTH ================= -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <svg class="logo" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0a8f3c"/><text x="50" y="68" font-size="52" text-anchor="middle" fill="#fff" font-family="Arial" font-weight="bold">P</text></svg>
+    <h1>PaySpark</h1>
+    <p class="tagline">Match colors. Earn coins. Unlimited.</p>
+    <div class="tabs">
+      <button class="tab active" data-tab="login">Login</button>
+      <button class="tab" data-tab="register">Create Account</button>
+    </div>
+    <form id="loginForm" class="auth-form active">
+      <input type="email" id="loginEmail" placeholder="Email address" required />
+      <input type="password" id="loginPassword" placeholder="Password" required />
+      <button type="submit" class="btn-green">Login</button>
+      <p class="error" id="loginError"></p>
+    </form>
+    <form id="registerForm" class="auth-form">
+      <input type="text" id="regName" placeholder="Full name" required />
+      <input type="email" id="regEmail" placeholder="Email address" required />
+      <input type="password" id="regPassword" placeholder="Password" required minlength="6" />
+      <input type="password" id="regConfirm" placeholder="Confirm password" required minlength="6" />
+      <button type="submit" class="btn-green">Create Account</button>
+      <p class="error" id="regError"></p>
+    </form>
+  </div>
+</div>
+
+<!-- ================= USER APP ================= -->
+<div id="appScreen" class="app-screen hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <svg class="logo-small" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff"/><text x="50" y="68" font-size="52" text-anchor="middle" fill="#0a8f3c" font-family="Arial" font-weight="bold">P</text></svg>
+      <span>PaySpark</span>
+    </div>
+    <nav>
+      <a href="#" class="nav-link active" data-page="dashboard">📊 Dashboard</a>
+      <a href="#" class="nav-link" data-page="game">🎮 Play Game</a>
+      <a href="#" class="nav-link" data-page="withdraw">💸 Withdraw</a>
+      <a href="#" class="nav-link" data-page="support">💬 Contact Support</a>
+      <a href="#" class="nav-link" id="logoutBtn">🚪 Logout</a>
+    </nav>
+  </aside>
+  <main class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburger">☰</button>
+      <div class="coin-badge">🪙 <span id="topCoinBalance">0</span></div>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section id="page-dashboard" class="page active">
+      <h2>Dashboard</h2>
+      <div class="stats-grid">
+        <div class="stat-card"><span class="stat-label">🪙 Total Coins</span><span class="stat-value" id="totalCoins">0</span></div>
+        <div class="stat-card"><span class="stat-label">🎮 Total Matches</span><span class="stat-value" id="totalMatches">0</span></div>
+      </div>
+      <div class="info-card">
+        <h3>Account Information</h3>
+        <p><strong>Name:</strong> <span id="accName"></span></p>
+        <p><strong>Email:</strong> <span id="accEmail"></span></p>
+      </div>
+      <div class="info-card">
+        <h3>Recent Coin Earnings</h3>
+        <ul id="recentEarnings" class="earnings-list"></ul>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section id="page-game" class="page">
+      <h2>Color Match</h2>
+      <div class="game-area">
+        <div class="target-zone">
+          <p>Drag (or tap) the matching color here:</p>
+          <div id="targetColor" class="target-color" data-color=""></div>
+        </div>
+        <div id="colorOptions" class="color-options"></div>
+        <p id="gameMessage" class="game-message"></p>
+        <button id="claimBtn" class="btn-green hidden">CLAIM 10,000 COINS</button>
+      </div>
+    </section>
+
+    <!-- WITHDRAW -->
+    <section id="page-withdraw" class="page">
+      <h2>Withdraw</h2>
+      <div class="info-card highlight">
+        <p><strong>Available Coins:</strong> <span id="withdrawBalance">0</span></p>
+        <p><strong>Minimum Withdrawal:</strong> 50,000 Coins</p>
+        <p><strong>Maximum Withdrawal:</strong> No Limit</p>
+      </div>
+      <div class="info-card">
+        <h3>Withdrawal Amount</h3>
+        <input type="number" id="withdrawAmount" placeholder="Enter coins to withdraw" />
+        <p class="error" id="withdrawError"></p>
+        <p class="success" id="withdrawOk"></p>
+      </div>
+      <div class="info-card">
+        <h3>Bank Account Details</h3>
+        <input type="text" id="bankName" placeholder="Search bank name" list="bankList" />
+        <datalist id="bankList"></datalist>
+        <input type="text" id="accountNumber" placeholder="10-digit account number" maxlength="10" />
+        <input type="text" id="accountName" placeholder="Account name" />
+        <p class="error" id="bankError"></p>
+        <button id="firstWithdrawBtn" class="btn-green" disabled>WITHDRAW</button>
+      </div>
+
+      <div id="conversionSection" class="hidden">
+        <div class="banner-green"><h2>CONVERSION FEE</h2></div>
+        <div class="info-card">
+          <p>The conversion fee for the coins you are about to convert to Naira is:</p>
+          <p class="big-fee">Coins to Withdraw: <strong id="feeCoins"></strong></p>
+          <p class="big-fee">Equivalent Amount: <strong id="feeNaira"></strong></p>
+          <p class="big-fee">Conversion Fee: <strong id="feeAmount"></strong></p>
+        </div>
+        <p class="red-warning">Payment from OPAY is Automatically Rejected!</p>
+        <div class="info-card">
+          <h3>CONVERSION FEE PAYMENT ACCOUNT</h3>
+          <p><strong>Bank Name:</strong> <span id="payBank">Not configured</span></p>
+          <p><strong>Account Name:</strong> <span id="payName">Not configured</span></p>
+          <p><strong>Account Number:</strong> <span id="payNumber">Not configured</span></p>
+          <p><strong>Note:</strong> <span id="payNote">Not configured</span></p>
+        </div>
+        <div class="info-card">
+          <h3>PAYMENT PROOF</h3>
+          <label for="proofUpload" class="upload-area">
+            <span>📤 Upload Payment Receipt</span>
+            <input type="file" id="proofUpload" accept="image/*" hidden />
+          </label>
+          <img id="proofPreview" class="proof-preview hidden" alt="Payment proof" />
+          <p class="error" id="proofError"></p>
+        </div>
+        <button id="finalWithdrawBtn" class="btn-green large">WITHDRAW</button>
+      </div>
+
+      <div id="withdrawSuccess" class="hidden">
+        <div class="banner-green"><h2>WITHDRAWAL</h2></div>
+        <div class="info-card">
+          <p>Your conversion fee payment has been successfully submitted. Our administration team is currently reviewing your payment. Once your payment has been verified and your withdrawal request approved, the corresponding amount will be credited to your provided bank account.</p>
+          <p class="thank-you">Thank you for using PaySpark</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUPPORT -->
+    <section id="page-support" class="page">
+      <h2>Contact Support</h2>
+      <div class="info-card">
+        <p>Need help? Reach us on Telegram.</p>
+        <button id="telegramBtn" class="btn-green">Contact Support on Telegram</button>
+        <p id="supportMessage" class="error"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= ADMIN LOGIN ================= -->
+<div id="adminLoginScreen" class="auth-screen hidden">
+  <div class="auth-card">
+    <svg class="logo" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0a8f3c"/><text x="50" y="68" font-size="52" text-anchor="middle" fill="#fff" font-family="Arial" font-weight="bold">P</text></svg>
+    <h1>Admin Panel</h1>
+    <form id="adminLoginForm" class="auth-form active">
+      <input type="email" id="adminEmail" placeholder="Admin email" required />
+      <input type="password" id="adminSecret" placeholder="Secret code" required />
+      <button type="submit" class="btn-green">Login</button>
+      <p class="error" id="adminError"></p>
+    </form>
+  </div>
+</div>
+
+<!-- ================= ADMIN APP ================= -->
+<div id="adminApp" class="app-screen hidden">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <svg class="logo-small" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff"/><text x="50" y="68" font-size="52" text-anchor="middle" fill="#0a8f3c" font-family="Arial" font-weight="bold">P</text></svg>
+      <span>Admin</span>
+    </div>
+    <nav>
+      <a href="#" class="nav-link active" data-admin-page="adminDashboard">📊 Dashboard</a>
+      <a href="#" class="nav-link" data-admin-page="users">👥 Users</a>
+      <a href="#" class="nav-link" data-admin-page="settings">⚙️ Settings</a>
+      <a href="#" class="nav-link" id="adminLogout">🚪 Logout</a>
+    </nav>
+  </aside>
+  <main class="main-content">
+    <header class="topbar"><h2>PaySpark Admin</h2></header>
+
+    <section id="page-adminDashboard" class="page active">
+      <h2>Overview</h2>
+      <div class="stats-grid">
+        <div class="stat-card"><span class="stat-label">👥 Total Users</span><span class="stat-value" id="admTotalUsers">0</span></div>
+        <div class="stat-card"><span class="stat-label">🪙 Total Coins</span><span class="stat-value" id="admTotalCoins">0</span></div>
+        <div class="stat-card"><span class="stat-label">🎮 Total Matches</span><span class="stat-value" id="admTotalMatches">0</span></div>
+      </div>
+      <div class="info-card">
+        <h3>Recent Registrations</h3>
+        <ul id="admRecentUsers" class="earnings-list"></ul>
+      </div>
+    </section>
+
+    <section id="page-users" class="page">
+      <h2>User Management</h2>
+      <input type="text" id="userSearch" placeholder="Search by name or email" />
+      <div class="info-card">
+        <table class="user-table">
+          <thead><tr><th>Name</th><th>Email</th><th>Coins</th><th>Matches</th></tr></thead>
+          <tbody id="userTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="page-settings" class="page">
+      <h2>Settings</h2>
+      <div class="info-card">
+        <h3>Contact Support (Telegram)</h3>
+        <input type="url" id="telegramLink" placeholder="https://t.me/yourchannel" />
+        <button id="saveTelegramBtn" class="btn-green">Save Telegram Link</button>
+        <p class="success" id="telegramSaved"></p>
+      </div>
+      <div class="info-card">
+        <h3>Conversion Fee Payment Account</h3>
+        <input type="text" id="admBankName" placeholder="Bank Name" />
+        <input type="text" id="admAccountName" placeholder="Account Name" />
+        <input type="text" id="admAccountNumber" placeholder="Account Number" />
+        <input type="text" id="admNote" placeholder="Note" />
+        <button id="savePaymentBtn" class="btn-green">Save Payment Account</button>
+        <p class="success" id="paymentSaved"></p>
+      </div>
+      <div class="info-card">
+        <h3>Admin Secret Code</h3>
+        <input type="password" id="newAdminSecret" placeholder="New secret code" />
+        <button id="saveSecretBtn" class="btn-green">Update Secret Code</button>
+        <p class="success" id="secretSaved"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ============================================================
+   PaySpark - Combined App Logic
+   Admin route: #admin
+   Demo persistence: localStorage
+   ============================================================ */
+
+const DB = {
+  users: () => JSON.parse(localStorage.getItem('ps_users') || '[]'),
+  saveUsers: (u) => localStorage.setItem('ps_users', JSON.stringify(u)),
+  session: () => JSON.parse(localStorage.getItem('ps_session') || 'null'),
+  setSession: (s) => localStorage.setItem('ps_session', JSON.stringify(s)),
+  clearSession: () => localStorage.removeItem('ps_session'),
+  settings: () => JSON.parse(localStorage.getItem('ps_settings') || '{}'),
+  saveSettings: (s) => localStorage.setItem('ps_settings', JSON.stringify(s)),
+  withdrawals: () => JSON.parse(localStorage.getItem('ps_withdrawals') || '[]'),
+  saveWithdrawals: (w) => localStorage.setItem('ps_withdrawals', JSON.stringify(w)),
+};
+
+const DEFAULT_ADMIN = { email: 'admin@payspark.com', secret: 'PAYSPARK2024' };
+function getAdmin() { const s = DB.settings(); return s.admin || DEFAULT_ADMIN; }
+
+const BANKS = [
+  "Access Bank","Citibank","Ecobank","Fidelity Bank","First Bank",
+  "First City Monument Bank (FCMB)","Guaranty Trust Bank (GTB)","Heritage Bank",
+  "Keystone Bank","Kuda Microfinance Bank","Polaris Bank","Providus Bank",
+  "Stanbic IBTC Bank","Standard Chartered","Sterling Bank","Union Bank",
+  "United Bank for Africa (UBA)","Unity Bank","Wema Bank","Zenith Bank",
+  "OPay","PalmPay","Moniepoint","Carbon","FairMoney"
+];
+
+const ALL_COLORS = [
+  "#e11d48","#f97316","#eab308","#22c55e","#06b6d4",
+  "#3b82f6","#8b5cf6","#ec4899","#14b8a6","#f43f5e",
+  "#84cc16","#0ea5e9","#a855f7","#fb923c","#10b981",
+  "#6366f1","#d946ef","#f59e0b","#64748b","#b91c1c"
+];
+
+/* ================= ROUTER (admin vs user) ================= */
+function route() {
+  const isAdmin = location.hash.replace('#','') === 'admin';
+  if (isAdmin) {
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('appScreen').classList.add('hidden');
+    if (sessionStorage.getItem('ps_admin')) {
+      document.getElementById('adminLoginScreen').classList.add('hidden');
+      document.getElementById('adminApp').classList.remove('hidden');
+      adminShow();
+    } else {
+      document.getElementById('adminApp').classList.add('hidden');
+      document.getElementById('adminLoginScreen').classList.remove('hidden');
+    }
+  } else {
+    document.getElementById('adminLoginScreen').classList.add('hidden');
+    document.getElementById('adminApp').classList.add('hidden');
+    initUserAuth();
+  }
+}
+window.addEventListener('hashchange', route);
+
+/* ================= USER AUTH ================= */
+let currentUser = null;
+
+function initUserAuth() {
+  const session = DB.session();
+  if (session) {
+    const users = DB.users();
+    currentUser = users.find(u => u.email === session.email);
+    if (currentUser) { showApp(); return; }
+  }
+  document.getElementById('authScreen').classList.remove('hidden');
+  document.getElementById('appScreen').classList.add('hidden');
+}
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab + 'Form').classList.add('active');
+  });
+});
+
+document.getElementById('registerForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim().toLowerCase();
+  const pass = document.getElementById('regPassword').value;
+  const confirm = document.getElementById('regConfirm').value;
+  const err = document.getElementById('regError');
+  err.textContent = '';
+  if (pass !== confirm) { err.textContent = 'Passwords do not match.'; return; }
+  if (pass.length < 6) { err.textContent = 'Password must be at least 6 characters.'; return; }
+  const users = DB.users();
+  if (users.find(u => u.email === email)) { err.textContent = 'An account with this email already exists.'; return; }
+  const user = { name, email, password: pass, coins: 0, matches: 0, earnings: [], createdAt: Date.now() };
+  users.push(user);
+  DB.saveUsers(users);
+  DB.setSession({ email });
+  currentUser = user;
+  showApp();
+});
+
+document.getElementById('loginForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPassword').value;
+  const err = document.getElementById('loginError');
+  err.textContent = '';
+  const user = DB.users().find(u => u.email === email && u.password === pass);
+  if (!user) { err.textContent = 'Invalid email or password.'; return; }
+  DB.setSession({ email });
+  currentUser = user;
+  showApp();
+});
+
+function showApp() {
+  document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.remove('hidden');
+  refreshUI();
+  startNewRound();
+  loadPaymentAccount();
+  buildBankList();
+  refreshWithdraw();
+}
+
+/* ================= USER NAV ================= */
+document.querySelectorAll('.nav-link[data-page]').forEach(link => {
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    link.classList.add('active');
+    document.getElementById('page-' + link.dataset.page).classList.add('active');
+    document.getElementById('sidebar').classList.remove('open');
+    if (link.dataset.page === 'withdraw') refreshWithdraw();
+    if (link.dataset.page === 'game' && !document.getElementById('targetColor').dataset.color) startNewRound();
+  });
+});
+document.getElementById('hamburger').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('open');
+});
+document.getElementById('logoutBtn').addEventListener('click', (e) => {
+  e.preventDefault();
+  DB.clearSession();
+  currentUser = null;
+  location.reload();
+});
+
+/* ================= USER UI ================= */
+function refreshUI() {
+  if (!currentUser) return;
+  document.getElementById('topCoinBalance').textContent = currentUser.coins.toLocaleString();
+  document.getElementById('totalCoins').textContent = currentUser.coins.toLocaleString();
+  document.getElementById('totalMatches').textContent = currentUser.matches;
+  document.getElementById('accName').textContent = currentUser.name;
+  document.getElementById('accEmail').textContent = currentUser.email;
+  const list = document.getElementById('recentEarnings');
+  list.innerHTML = '';
+  (currentUser.earnings || []).slice(-5).reverse().forEach(() => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span>Color Match</span><span>+10,000 🪙</span>`;
+    list.appendChild(li);
+  });
+  if (list.children.length === 0) list.innerHTML = '<li>No earnings yet. Play to earn!</li>';
+  refreshWithdraw();
+}
+function saveCurrentUser() {
+  const users = DB.users();
+  const idx = users.findIndex(u => u.email === currentUser.email);
+  if (idx >= 0) users[idx] = currentUser;
+  DB.saveUsers(users);
+}
+
+/* ================= GAME ================= */
+let roundId = null, matched = false, claimed = false;
+
+function startNewRound() {
+  matched = false; claimed = false;
+  roundId = 'round_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+  const targetColor = ALL_COLORS[Math.floor(Math.random() * ALL_COLORS.length)];
+  const options = [targetColor];
+  const others = ALL_COLORS.filter(c => c !== targetColor);
+  const count = 4 + Math.floor(Math.random() * 3);
+  while (options.length < count) {
+    const c = others[Math.floor(Math.random() * others.length)];
+    if (!options.includes(c)) options.push(c);
+  }
+  options.sort(() => Math.random() - 0.5);
+  const targetEl = document.getElementById('targetColor');
+  targetEl.style.background = targetColor;
+  targetEl.dataset.color = targetColor;
+  const optsEl = document.getElementById('colorOptions');
+  optsEl.innerHTML = '';
+  options.forEach(color => {
+    const div = document.createElement('div');
+    div.className = 'color-circle';
+    div.style.background = color;
+    div.draggable = true;
+    div.dataset.color = color;
+    div.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', color));
+    div.addEventListener('click', () => tryMatch(color));
+    optsEl.appendChild(div);
+  });
+  targetEl.ondragover = (e) => { e.preventDefault(); targetEl.classList.add('dragover'); };
+  targetEl.ondragleave = () => targetEl.classList.remove('dragover');
+  targetEl.ondrop = (e) => {
+    e.preventDefault();
+    targetEl.classList.remove('dragover');
+    tryMatch(e.dataTransfer.getData('text/plain'));
+  };
+  document.getElementById('gameMessage').textContent = '';
+  document.getElementById('gameMessage').className = 'game-message';
+  document.getElementById('claimBtn').classList.add('hidden');
+}
+
+function tryMatch(color) {
+  if (matched || claimed) return;
+  const target = document.getElementById('targetColor').dataset.color;
+  const msg = document.getElementById('gameMessage');
+  if (color === target) {
+    matched = true;
+    msg.textContent = 'Congratulations! You matched the correct color!';
+    msg.className = 'game-message success';
+    document.getElementById('claimBtn').classList.remove('hidden');
+  } else {
+    msg.textContent = 'Wrong color. Try again!';
+    msg.className = 'game-message error';
+  }
+}
+
+document.getElementById('claimBtn').addEventListener('click', () => {
+  if (!matched || claimed) return;
+  claimed = true;
+  currentUser.coins += 10000;
+  currentUser.matches += 1;
+  currentUser.earnings = currentUser.earnings || [];
+  currentUser.earnings.push({ roundId, amount: 10000, at: Date.now() });
+  saveCurrentUser();
+  refreshUI();
+  document.getElementById('claimBtn').classList.add('hidden');
+  setTimeout(startNewRound, 800);
+});
+
+/* ================= W
